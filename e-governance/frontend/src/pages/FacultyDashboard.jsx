@@ -13,17 +13,17 @@ const FacultyDashboard = () => {
   // Get JWT token
   const token = localStorage.getItem("token");
 
-  // Create an axios instance with JWT headers
+  // Create axios instance
   const axiosInstance = axios.create({
     baseURL: "http://localhost:5000/api",
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
 
-  // Fetch faculty records
+  // Fetch all faculty records
   useEffect(() => {
     const fetchFaculty = async () => {
       if (!token) {
-        console.warn("⚠️ No token found in localStorage. Please login first.");
+        console.warn("⚠️ No token found. Please login first.");
         return;
       }
       setLoading(true);
@@ -43,15 +43,16 @@ const FacultyDashboard = () => {
     fetchFaculty();
   }, [token]);
 
-  // Handle input changes
+  // Handle input
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Handle form submission
+  // Handle form submit
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (!formData.name || !formData.department || !formData.publications) {
       alert("⚠️ Please fill all fields");
       return;
@@ -64,12 +65,12 @@ const FacultyDashboard = () => {
 
     try {
       const res = await axiosInstance.post("/faculty", {
-        name: formData.name,
-        department: formData.department,
+        name: formData.name.trim(),
+        department: formData.department.trim(),
         publications: Number(formData.publications),
       });
 
-      setFacultyList([...facultyList, res.data]);
+      setFacultyList((prev) => [...prev, res.data]);
       setFormData({ name: "", department: "", publications: "" });
       alert("✅ Record added successfully!");
     } catch (err) {
@@ -77,7 +78,7 @@ const FacultyDashboard = () => {
       if (err.response?.status === 401) {
         alert("Unauthorized! Please login again.");
       } else {
-        alert("Failed to add record");
+        alert(`❌ Failed to add record: ${err.response?.data?.message || err.message}`);
       }
     }
   };
@@ -87,6 +88,7 @@ const FacultyDashboard = () => {
       <h2>Faculty Dashboard</h2>
       <p>Faculty can add and view their records here.</p>
 
+      {/* Add Record Form */}
       <div className="card p-3 mb-4">
         <h4>Add Faculty Record</h4>
         <form onSubmit={handleSubmit}>
@@ -99,6 +101,7 @@ const FacultyDashboard = () => {
               onChange={handleChange}
               className="form-control"
               placeholder="Enter faculty name"
+              required
             />
           </div>
 
@@ -111,6 +114,7 @@ const FacultyDashboard = () => {
               onChange={handleChange}
               className="form-control"
               placeholder="Enter department"
+              required
             />
           </div>
 
@@ -123,6 +127,7 @@ const FacultyDashboard = () => {
               onChange={handleChange}
               className="form-control"
               placeholder="Enter publications count"
+              required
             />
           </div>
 
@@ -132,6 +137,7 @@ const FacultyDashboard = () => {
         </form>
       </div>
 
+      {/* Faculty List */}
       {loading ? (
         <p>Loading faculty data...</p>
       ) : (
